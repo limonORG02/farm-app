@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Список животных</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; }
+    h1 { color: #333; }
+    ul { list-style: none; padding: 0; }
+    li { background: #f0f0ff; margin: 5px 0; padding: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .actions { display: flex; gap: 10px; }
+    button { padding: 4px 8px; border: none; border-radius: 3px; cursor: pointer; }
+    .delete { background: crimson; color: white; }
+    .delete:hover { background: darkred; }
+    .edit { background: #008cff; color: white; }
+    .edit:hover { background: #005bb5; }
+  </style>
+</head>
+<body>
+  <h1>Наши животные 🐾</h1>
+  <ul id="animal-list"></ul>
+
+  <script>
+    const list = document.getElementById('animal-list');
+
+    function loadAnimals() {
+      fetch('/api/animals')
+        .then(res => res.json())
+        .then(data => {
+          list.innerHTML = '';
+          data.forEach(animal => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+              <span>${animal.type}: ${animal.name}</span>
+              <div class="actions">
+                <button class="edit" onclick="editAnimal(${animal.id}, '${animal.type}', '${animal.name}')">Редактировать</button>
+                <button class="delete" onclick="deleteAnimal(${animal.id})">Удалить</button>
+              </div>
+            `;
+            list.appendChild(li);
+          });
+        });
+    }
+
+    function deleteAnimal(id) {
+      fetch('/api/animals/' + id, { method: 'DELETE' })
+        .then(res => {
+          if (res.ok) {
+            loadAnimals();
+          } else {
+            alert('Ошибка при удалении');
+          }
+        });
+    }
+
+    function editAnimal(id, currentType, currentName) {
+      const type = prompt('Введите новый тип:', currentType);
+      const name = prompt('Введите новое имя:', currentName);
+
+      if (!type || !name) return;
+
+      fetch('/api/animals/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, name })
+      })
+        .then(res => res.json())
+        .then(() => loadAnimals());
+    }
+
+    loadAnimals();
+  </script>
+</body>
+</html>
